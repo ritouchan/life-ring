@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFE RING｜大切な人との人生を、輪にして眺めてみよう</title>
+<style>
+  html{color-scheme:light}
+  body{margin:0;font-family:-apple-system,"Hiragino Sans",sans-serif;background:#faf8f4;color:#2b2b2b}
+  main{max-width:560px;margin:0 auto;padding:0 12px 40px}
+  #top{position:sticky;top:0;z-index:5;background:#faf8f4;padding:6px 0 4px}
+  body.typing #top{position:static}   /* 入力中は円を固定しない（キーボードと重ならないように） */
+  #circle{width:min(100%,52vh);aspect-ratio:1/1;margin:0 auto;display:block}
+  #circle svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  .scrub{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .scrub input[type=range]{flex:1;min-width:0}
+  .scrub button{font-size:14px;padding:4px 9px;border:1px solid #bbb;border-radius:8px;background:#fff}
+  .note{font-size:13px;color:#777;line-height:1.6}
+  details{background:#fff;border:1px solid #e3ddd0;border-radius:10px;margin-top:8px;padding:2px 10px}
+  summary{font-size:14px;font-weight:600;padding:8px 0;cursor:pointer}
+  button{color:#333;font-family:inherit}
+  input[type=number],input[type=text]{color:#222;background:#fff;font-size:16px;padding:6px;box-sizing:border-box;border:1px solid #ccc;border-radius:6px}
+  .person{display:flex;gap:4px;margin:5px 0;align-items:center}
+  .person input.nm{flex:1;min-width:0}
+  .person input.yr{width:64px}
+  .person input.dd{width:84px}
+  input::placeholder{color:#aaa}
+  .person button{padding:4px 7px;font-size:13px;border:1px solid #ccc;border-radius:6px;background:#fff}
+  .person .x{color:#a33}
+  .hd{display:flex;gap:4px;font-size:13px;color:#777}
+  .add{font-size:14px;padding:6px 12px;border:1px dashed #888;border-radius:8px;background:#fff;margin:4px 6px 8px 0}
+  .opt{margin:8px 0 10px}
+  .opt b{display:block;font-size:13px;color:#555;margin-bottom:3px}
+  .seg{display:flex;flex-wrap:wrap;gap:4px}
+  .seg button{font-size:13px;padding:6px 10px;border:1px solid #bbb;border-radius:16px;background:#fff;color:#333}
+  .seg button.on{background:#3d5a80;color:#fff;border-color:#3d5a80}
+  .legend span{display:inline-block;margin:2px 8px 2px 0;font-size:13px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+</head>
+<body>
+<main>
+<div id="top">
+  <div id="circle"><svg id="svg" viewBox="-262 -262 524 524" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="scrub">
+    <button id="prev">◀</button><input type="range" id="scrub"><button id="next">▶</button><button id="today">今年</button>
+  </div>
+  <div id="clip" class="note" style="display:none;margin-top:2px"></div>
+  <div id="agelist" style="display:none;font-size:14px;line-height:1.7;margin-top:2px"></div>
+</div>
+
+<details open>
+  <summary>人を入れる（名前・生まれ年・亡くなった年）</summary>
+  <p class="note" style="margin:0 0 6px">家族だけでなく、友だちや大切な人も入れられます。入力は、この端末の中だけで使います。預かりません（送信も保存もしません）。ページを閉じる・更新すると、入力は消えます。</p>
+  <div class="hd"><span style="width:92px"></span><span style="flex:1">名前（自由）</span><span style="width:64px">生まれ年</span><span style="width:84px">亡くなった年（空欄は100歳まで）</span><span style="width:30px"></span></div>
+  <div id="people"></div>
+  <button class="add" id="addp">＋ 人を足す（最大10人）</button>
+  <button class="add" id="sortp">年上を外側に並べ替え</button>
+  <button class="add" id="clearp">見本を消してはじめる</button>
+  <p class="note">▲▼で順番を変えられます。上の人が外側の輪です。<span id="sample">いまの名前と年は、見本です。</span></p>
+</details>
+
+<details>
+  <summary>見え方を変える</summary>
+  <div class="opt"><b>1周の年数（いちばん年上の人の生まれ年から）</b>
+    <div class="seg" id="spanbtns"><button data-v="80">80</button><button data-v="100">100</button><button data-v="150">150</button><button data-v="300">300</button></div>
+    <div style="margin-top:4px"><input type="number" id="spanin" value="100" min="20" max="1000" style="width:90px"> 年（自由に入力）</div></div>
+  <div class="opt"><b>目立たせる人（上の「人を入れる」の人から選びます）</b><div class="seg" id="focusbtns"></div></div>
+  <div class="opt"><b>回る向き</b><div class="seg" data-key="dir"><button data-v="ccw">左回り</button><button data-v="cw">右回り</button></div></div>
+  <div class="opt" id="eraopt"><b>年の表示（円の中央）</b><div class="seg" data-key="era"><button data-v="off">西暦のみ</button><button data-v="on">和暦も出す</button></div></div>
+  <div class="legend" id="legend"></div>
+</details>
+<p class="note">ひとつの輪が、ひとりの人生です。色は20年ごとに変わっています。針をなぞると、その年の、みんなの年齢が見えます。</p>
+</main>
+
+<script>
+const PERIODS = [
+  {name:'第1期', from:0,  to:20,  color:'#e9a23b'},
+  {name:'第2期', from:20, to:40,  color:'#d1495b'},
+  {name:'第3期', from:40, to:60,  color:'#6a4c93'},
+  {name:'第4期', from:60, to:80,  color:'#2e86ab'},
+  {name:'第5期', from:80, to:10000, color:'#3f8f5b'},
+];
+const NOW = new Date().getFullYear();
+const S = {dir:'cw', align:'year', color:'period', shade:'on', spoke:'10', span:100, era:'off', focus:null};;
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('svg');
+const MAX=10;
+let SPAN=100, hand=NOW;      // hand＝針の位置（年。「0歳を上に」のときは年齢）
+let baseY=0;
+
+let uid=0;
+let people=[ // ダミー
+  {n:'祖父',y:1934,d:2008},{n:'祖母',y:1937,d:0},{n:'父',y:1960,d:0},{n:'母',y:1965,d:0},
+  {n:'本人',y:1985,d:0},{n:'パートナー',y:1990,d:0},{n:'子1',y:2015,d:0},{n:'子2',y:2022,d:0}
+].map(p=>({...p,id:++uid}));
+S.focus=people.find(p=>p.n==='本人').id;       // 目立たせる人（初期は本人）
+const esc=s=>String(s).replace(/"/g,'&quot;');
+function renderPeople(){
+  const box=document.getElementById('people'); box.innerHTML='';
+  people.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='person';
+    d.innerHTML=`<button class="u">▲</button><button class="dn">▼</button><button class="eye" title="表示／非表示">${p.hide?'－':'👁'}</button><input class="nm" type="text" placeholder="名前" value="${esc(p.n)}"><input class="yr" type="number" placeholder="生まれ年" value="${p.y||''}"><input class="yr dd" type="number" placeholder="${p.y?'空欄可':'亡くなった年'}" value="${p.d||''}"><button class="x">×</button>`;
+    d.querySelector('.nm').oninput=e=>{p.n=e.target.value;renderFocus();draw();};
+    d.querySelector('.yr').oninput=e=>{p.y=+e.target.value;d.querySelector('.dd').placeholder=p.y?'空欄可':'亡くなった年';draw();};
+    d.querySelector('.dd').oninput=e=>{p.d=+e.target.value;draw();};
+    d.querySelector('.eye').onclick=()=>{p.hide=!p.hide;renderPeople();draw();};
+    if(p.hide)d.style.opacity=.45;
+    d.querySelector('.x').onclick=()=>{people.splice(i,1);renderPeople();draw();};
+    d.querySelector('.u').onclick=()=>{if(i>0){[people[i-1],people[i]]=[people[i],people[i-1]];renderPeople();draw();}};
+    d.querySelector('.dn').onclick=()=>{if(i<people.length-1){[people[i+1],people[i]]=[people[i],people[i+1]];renderPeople();draw();}};
+    box.appendChild(d);
+  });
+  document.getElementById('addp').style.display=people.length>=MAX?'none':'';
+  renderFocus();
+}
+document.getElementById('addp').onclick=()=>{if(people.length<MAX){people.push({n:'',y:0,d:0,id:++uid});renderPeople();}};
+document.getElementById('clearp').onclick=()=>{people=[{n:'本人',y:0,d:0,id:++uid}];S.focus=people[0].id;document.getElementById('sample').style.display='none';renderPeople();draw();};
+document.getElementById('sortp').onclick=()=>{people.sort((a,b)=>(a.y||9999)-(b.y||9999));renderPeople();draw();};
+
+function renderFocus(){
+  const box=document.getElementById('focusbtns'); box.innerHTML='';
+  const mkb=(label,id)=>{const b=document.createElement('button');b.textContent=label;b.className=S.focus===id?'on':'';b.onclick=()=>{S.focus=id;renderFocus();draw();};box.appendChild(b);};
+  mkb('なし',null);
+  people.forEach(p=>{ if(p.n) mkb(p.n,p.id); });
+}
+const sgn=()=>S.dir==='ccw'?1:-1;
+function pt(r,pos){const t=sgn()*(pos/SPAN)*2*Math.PI;return [-r*Math.sin(t),-r*Math.cos(t)];}
+function arcPath(r0,r1,a0,a1){
+  const [x0,y0]=pt(r1,a0),[x1,y1]=pt(r1,a1),[x2,y2]=pt(r0,a1),[x3,y3]=pt(r0,a0);
+  const large=(a1-a0)/SPAN>0.5?1:0, sw=sgn()===1?0:1;
+  return `M${x0},${y0} A${r1},${r1} 0 ${large} ${sw} ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${large} ${1-sw} ${x3},${y3} Z`;
+}
+function mk(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e;}
+function colorAt(age){
+  if(S.color==='period'){const p=PERIODS.find(p=>age>=p.from&&age<p.to)||PERIODS[PERIODS.length-1];return p.color;}
+  if(S.color==='grad')return `hsl(${40+Math.min(age/100,1)*260},55%,55%)`;
+  return '#3d5a80';
+}
+
+function eraOf(y){
+  const E=[[2019,'令和'],[1989,'平成'],[1926,'昭和'],[1912,'大正'],[1868,'明治']];
+  for(const [st,nm] of E){ if(y>=st){const k=y-st+1; return nm+(k===1?'元':k)+'年';} }
+  return '';
+}
+function clampHand(){
+  const lo = S.align==='year'?baseY:0;
+  hand=Math.max(lo,Math.min(lo+SPAN-1,hand));
+  const r=document.getElementById('scrub'); r.min=lo; r.max=lo+SPAN-1; r.value=hand;
+}
+
+function draw(){
+  svg.innerHTML='';
+  SPAN=Math.max(20,+S.span||100);
+  const list=people.filter(p=>p.y>1000&&!p.hide);
+  const n=list.length;
+  if(!n){                                            // 円が描けないときは、一覧・案内・凡例も空にする
+    const al0=document.getElementById('agelist'); al0.innerHTML=''; al0.style.display='none';
+    const cl0=document.getElementById('clip'); cl0.innerHTML=''; cl0.style.display='none';
+    document.getElementById('legend').innerHTML='';
+    return;
+  }
+  baseY=Math.min(...list.map(p=>p.y));
+  clampHand();
+  const yearMode=S.align==='year';
+  const RIN=58, GAP=Math.min(46,(235-RIN)/n), R0=RIN+n*GAP, W=GAP-Math.min(4,GAP*0.15), inner=RIN+4;
+  const VB=R0+27, k=VB/262;                           // 人数が少ないほど円を大きく見せる
+  svg.setAttribute('viewBox',`${-VB} ${-VB} ${2*VB} ${2*VB}`);
+
+  let need=0; const items=[];
+  list.forEach((p,i)=>{
+    const rOut=R0-i*GAP, rIn=rOut-W;
+    const offset=yearMode?p.y-baseY:0;
+    const life=(p.d&&p.d>p.y)?p.d-p.y:100;       // 没年があれば、そこまで描く
+    const handAge = yearMode ? hand-p.y : hand;        // 針の位置での年齢
+    need=Math.max(need,offset+Math.min(life,Math.max(1,NOW-p.y+1)));   // 未来の分は、はみ出ても案内しない
+    for(let age=0;age<SPAN;age++){
+      if(age>=life)break;
+      const a0=offset+age,a1=a0+1; if(a1>SPAN)break;
+      const past = S.shade==='off' || age<=handAge;
+      const dim=(S.focus!==null&&p.id!==S.focus);
+      mk('path',{d:arcPath(rIn,rOut,a0,a1+0.05),fill:colorAt(age),opacity:(past?0.95:0.25)*(dim?0.45:1)});
+    }
+    const isFocus=p.id===S.focus;
+    // 名前＋針の位置での年齢（12時の位置）
+    let ageTxt;
+    if(handAge<0) ageTxt='';                           // まだ生まれていない
+    else if(handAge>=life) ageTxt=(p.d&&p.d>p.y)?'（亡）':' 100歳〜';
+    else ageTxt=' '+handAge+'歳';
+    const big=true;
+    const fs=Math.max((big?9:6.5)*k,Math.min((big?15:11)*k,W-2));
+    items.push({n:p.n||'',a:ageTxt.trim()||'まだ',f:isFocus});
+    const [lx,ly]=pt((rOut+rIn)/2,0);
+    const t=mk('text',{x:sgn()===1?lx+4:lx-4,y:ly+fs/3,'font-size':fs,'font-weight':isFocus?700:400,fill:'#111','text-anchor':sgn()===1?'start':'end','paint-order':'stroke',stroke:'#fff','stroke-width':2.6,'stroke-linejoin':'round'});
+    t.textContent=p.n||'';
+  });
+
+  const al=document.getElementById('agelist');
+  { al.style.display='block';
+    al.innerHTML='<span style="color:#777">輪の外側から：</span>'+items.map(it=>`<span style="margin-right:10px;${it.f?'font-weight:700':''}">${it.n}${it.a.startsWith('（')?'':' '}${it.a}</span>`).join('');
+  }
+  // 円からはみ出る人がいるときの案内
+  const clip=document.getElementById('clip');
+  if(need>SPAN){
+    const nn=Math.min(1000,Math.ceil(need/10)*10);
+    clip.style.display='block';
+    clip.innerHTML='円からはみ出る人がいます。<button id="fit" style="font-size:13px;padding:2px 8px;border:1px solid #bbb;border-radius:8px;background:#fff">'+nn+'年にする</button>';
+    document.getElementById('fit').onclick=()=>{S.span=nn;syncSpan();draw();};
+  } else clip.style.display='none';
+  // 放射状の線と目盛り
+  const step=10;
+  for(let a=0;a<SPAN;a+=step){
+    const [tx,ty]=pt(R0+12,a);
+    mk('text',{x:tx,y:ty+3*k,'font-size':11*k,'text-anchor':'middle',fill:'#666'}).textContent=yearMode?(baseY+a):(a+'歳');
+  }
+  // 針（時計の針）
+  const hp=(yearMode?hand-baseY:hand)+0.5;
+  const [hx0,hy0]=pt(inner-2,hp),[hx1,hy1]=pt(R0+4,hp);
+  mk('line',{x1:hx0,y1:hy0,x2:hx1,y2:hy1,stroke:'#111','stroke-width':2.4,'stroke-linecap':'round'});
+  // 中央に、針の位置の年（大きく）
+  mk('text',{x:0,y:6,'font-size':34,'font-weight':700,'text-anchor':'middle',fill:'#222'}).textContent=yearMode?hand:(hand+'歳');
+  if(yearMode) mk('text',{x:0,y:28,'font-size':S.era==='on'?13:12,'text-anchor':'middle',fill:'#777'}).textContent=S.era==='on'?('年（'+eraOf(hand)+'）'):'年';
+  else mk('text',{x:0,y:28,'font-size':11,'text-anchor':'middle',fill:'#777'}).textContent='のとき';
+
+  document.getElementById('eraopt').style.display=yearMode?'':'none';
+  document.getElementById('today').style.display=yearMode?'':'none';
+  document.getElementById('legend').innerHTML=S.color==='period'
+    ?PERIODS.filter(p=>p.from<SPAN).map(p=>`<span><i style="background:${p.color}"></i>${p.to>=10000?p.from+'歳〜':p.from+'〜'+p.to+'歳'}</span>`).join(''):'';
+}
+
+// ---- 針：スライダー・ボタン・円をなぞる ----
+const rng=document.getElementById('scrub');
+rng.oninput=e=>{hand=+e.target.value;draw();};
+document.getElementById('prev').onclick=()=>{hand--;draw();};
+document.getElementById('next').onclick=()=>{hand++;draw();};
+document.getElementById('today').onclick=()=>{ if(S.align==='year'){hand=NOW;} draw(); };
+(function(){
+  let on=false;
+  function setFromEvent(e){
+    const r=svg.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const dx=e.clientX-cx, dy=e.clientY-cy;
+    const th=Math.atan2(-dx,-dy);                       // 上から
+    let f=(sgn()*th)/(2*Math.PI); f=((f%1)+1)%1;
+    const pos=Math.floor(f*SPAN);
+    hand=(S.align==='year'?baseY:0)+pos; draw();
+  }
+  svg.addEventListener('pointerdown',e=>{on=true;svg.setPointerCapture(e.pointerId);setFromEvent(e);});
+  svg.addEventListener('pointermove',e=>{if(on)setFromEvent(e);});
+  svg.addEventListener('pointerup',()=>on=false); svg.addEventListener('pointercancel',()=>on=false);
+})();
+
+// ---- 見え方のボタン ----
+document.querySelectorAll('.seg[data-key]').forEach(seg=>{
+  const key=seg.dataset.key;
+  const sync=()=>seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[key]));
+  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    S[key]=b.dataset.v;
+    if(key==='align'){hand = S.align==='year'?NOW:Math.max(0,NOW-(people.find(p=>p.y>1000)||{y:NOW}).y);}
+    sync();draw();});
+  sync();
+});
+const spanIn=document.getElementById('spanin');
+function syncSpan(){document.querySelectorAll('#spanbtns button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+S.span));spanIn.value=S.span;}
+document.querySelectorAll('#spanbtns button').forEach(b=>b.onclick=()=>{S.span=+b.dataset.v;syncSpan();draw();});
+spanIn.oninput=()=>{const v=+spanIn.value; if(v>=20){S.span=v;document.querySelectorAll('#spanbtns button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));draw();}};
+syncSpan();
+renderPeople(); draw();
+// ---- 入力中は、円の固定をはずす（iPadなどで、入力欄がキーボードや円に隠れないように） ----
+const pe=document.getElementById('people');
+if(pe){
+  pe.addEventListener('focusin',e=>{
+    if(e.target.matches('input')){
+      document.body.classList.add('typing');
+      const el=e.target;
+      setTimeout(()=>{ try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){} },350);
+    }
+  });
+  pe.addEventListener('focusout',()=>{
+    setTimeout(()=>{ const a=document.activeElement; if(!(a&&pe.contains(a)&&a.matches('input'))) document.body.classList.remove('typing'); },200);
+  });
+}
+</script>
+</body>
+</html>
